@@ -1,20 +1,11 @@
-import { NextRequest, NextResponse } from "next/server";
-import { createItem, searchItems } from "@/lib/store";
+import { requireUser } from "@/lib/server/auth/current-user";
+import { apiRoute, parseQuery } from "@/lib/server/http/handler";
+import { itemSearchQuerySchema } from "@/lib/shared/schemas/item";
+import { searchItems } from "@/lib/services/items";
 
-export async function GET(req: NextRequest) {
-  const q = req.nextUrl.searchParams.get("q") || "";
-  return NextResponse.json(searchItems(q));
-}
-
-export async function POST(req: NextRequest) {
-  try {
-    const body = await req.json();
-    if (!body.itemName || !body.unit) {
-      return NextResponse.json({ error: "Item Name and Unit are required." }, { status: 400 });
-    }
-    const item = createItem(body);
-    return NextResponse.json(item, { status: 201 });
-  } catch (err: any) {
-    return NextResponse.json({ error: err.message || "Failed to create Item." }, { status: 400 });
-  }
-}
+// GET /api/items?q=&field=name|code: item picker, max 20 results (DEC-025, DEC-027).
+export const GET = apiRoute(async (req) => {
+  const user = await requireUser();
+  const { q, field } = parseQuery(req, itemSearchQuerySchema);
+  return Response.json(await searchItems(user, q, field));
+});
