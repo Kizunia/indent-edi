@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Fragment, useId, useState } from "react";
+import { ChevronDownIcon, ChevronRightIcon } from "lucide-react";
 import { ApiError, apiDownload, apiFetch, saveBlob, toApiError } from "@/lib/client/api";
 import type { IndentDetail, IndentSummary } from "@/lib/services/types";
 import { displayTime } from "@/lib/shared/format";
@@ -156,7 +157,7 @@ export default function IndentListTable({
                   <input type="checkbox" aria-label="Select all indents on this page" checked={allOnPage} onChange={togglePage} />
                 </th>
               )}
-              <th scope="col" className="w-8"><span className="sr-only">Show items</span></th>
+              <th scope="col">Details</th>
               <th scope="col">Indent Number</th>
               <th scope="col">Type</th>
               <th scope="col">Date</th>
@@ -183,12 +184,17 @@ export default function IndentListTable({
                     <td>
                       <button
                         type="button"
-                        className="btn btn-ghost px-2 py-1"
+                        className="btn btn-expand"
                         aria-expanded={Boolean(open)}
                         aria-label={`${open ? "Hide" : "Show"} items of ${n}`}
                         onClick={() => toggleExpand(n)}
                       >
-                        <span aria-hidden="true">{open ? "▾" : "▸"}</span>
+                        {open ? (
+                          <ChevronDownIcon className="size-3.5" aria-hidden="true" />
+                        ) : (
+                          <ChevronRightIcon className="size-3.5" aria-hidden="true" />
+                        )}
+                        <span>Items</span>
                       </button>
                     </td>
                     <td>
@@ -217,14 +223,16 @@ export default function IndentListTable({
                     </td>
                   </tr>
                   {open && (
-                    <tr>
-                      <td colSpan={canExport ? 11 : 10} className="bg-[var(--surface)]">
+                    <tr className="expanded-row">
+                      <td colSpan={canExport ? 11 : 10} className="expanded-cell">
                         {open === "loading" ? (
                           <p role="status" className="py-2 text-[var(--ink-soft)]">Loading items…</p>
                         ) : open instanceof ApiError ? (
                           <p role="alert" className="py-2 text-[var(--red)]">{open.message}</p>
                         ) : (
-                          <ItemGrid lines={open.items} caption={`Items of ${n}`} />
+                          <div className="expanded-box">
+                            <ItemGrid lines={open.items} caption={`Items of ${n}`} />
+                          </div>
                         )}
                       </td>
                     </tr>

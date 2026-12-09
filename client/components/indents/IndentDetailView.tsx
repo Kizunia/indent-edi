@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useState } from "react";
+import { AlertTriangleIcon, CheckIcon, DownloadIcon, PencilIcon, PrinterIcon, SendIcon, Trash2Icon } from "lucide-react";
 import { ApiError, apiDownload, apiFetch, saveBlob, toApiError } from "@/lib/client/api";
 import type { IndentDetail, Line, Meta, StockEntry } from "@/lib/services/types";
 import { displayQuantity } from "@/lib/shared/format";
@@ -155,40 +156,55 @@ export default function IndentDetailView({
 
   const text = confirm ? CONFIRM_TEXT[confirm.kind] : null;
   const submitChanges = confirm?.kind === "submit" ? confirm.changes : [];
+  const hasActions = editable || p.canSubmit || p.canDelete || p.canPrint || canExport;
   return (
     <div className="space-y-4">
-      <div className="no-print flex flex-wrap items-center gap-2">
-        {editable && (
-          <button type="button" className="btn btn-secondary" aria-pressed={editing} onClick={() => setEditing((e) => !e)}>
-            {editing ? "Done editing" : "Edit"}
-          </button>
-        )}
-        {p.canSubmit && (
-          <button type="button" className="btn btn-primary" disabled={busy} onClick={beginSubmit}>
-            Submit
-          </button>
-        )}
-        {p.canDelete && (
-          <button type="button" className="btn btn-danger" disabled={busy} onClick={() => setConfirm({ kind: "delete" })}>
-            Delete
-          </button>
-        )}
-        {p.canPrint && (
-          <button type="button" className="btn btn-secondary" onClick={() => window.print()}>
-            Print
-          </button>
-        )}
-        {canExport && (
-          <button type="button" className="btn btn-secondary" disabled={busy} onClick={exportOne}>
-            Export
-          </button>
-        )}
-      </div>
+      {hasActions && (
+        <div className="panel no-print flex flex-wrap items-center justify-between gap-2 px-4 py-2.5">
+          <div className="flex flex-wrap items-center gap-2">
+            {editable && (
+              <button type="button" className="btn btn-edit" aria-pressed={editing} onClick={() => setEditing((e) => !e)}>
+                {editing ? <CheckIcon className="size-3.5" aria-hidden="true" /> : <PencilIcon className="size-3.5" aria-hidden="true" />}
+                {editing ? "Done editing" : "Edit"}
+              </button>
+            )}
+            {p.canSubmit && (
+              <button type="button" className="btn btn-primary" disabled={busy} onClick={beginSubmit}>
+                <SendIcon className="size-3.5" aria-hidden="true" />
+                Submit
+              </button>
+            )}
+            {p.canDelete && (
+              <button type="button" className="btn btn-danger" disabled={busy} onClick={() => setConfirm({ kind: "delete" })}>
+                <Trash2Icon className="size-3.5" aria-hidden="true" />
+                Delete
+              </button>
+            )}
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            {p.canPrint && (
+              <button type="button" className="btn btn-secondary" onClick={() => window.print()}>
+                <PrinterIcon className="size-3.5" aria-hidden="true" />
+                Print
+              </button>
+            )}
+            {canExport && (
+              <button type="button" className="btn btn-secondary" disabled={busy} onClick={exportOne}>
+                <DownloadIcon className="size-3.5" aria-hidden="true" />
+                Export
+              </button>
+            )}
+          </div>
+        </div>
+      )}
 
       {editable && stockNotice.length > 0 && (
         <div className="callout no-print" role="status">
-          <p className="font-semibold">Stock changed since this draft was saved:</p>
-          <ul className="mt-1 list-disc pl-5">
+          <p className="flex items-center gap-1.5 font-semibold">
+            <AlertTriangleIcon className="size-4 shrink-0" aria-hidden="true" />
+            Stock changed since this draft was saved:
+          </p>
+          <ul className="mt-1 list-disc pl-6">
             {stockNotice.map((c, i) => (
               <li key={i}>
                 {c.itemName}: was {displayQuantity(c.was)}, now {displayQuantity(c.now)}
@@ -217,7 +233,12 @@ export default function IndentDetailView({
       )}
 
       <section aria-labelledby={`${uid}-items`} className="space-y-2">
-        <h2 id={`${uid}-items`} className="text-sm font-bold">Items ({indent.items.length})</h2>
+        <h2 id={`${uid}-items`} className="flex items-center gap-2 text-sm font-bold text-[var(--ink)]">
+          <span>Items</span>
+          <span className="rounded-full border border-[var(--border)] bg-[var(--panel)] px-2 py-0.5 text-[12px] font-semibold text-[var(--ink-soft)]">
+            {indent.items.length}
+          </span>
+        </h2>
         {editing && editable ? (
           <>
             <CurrentItemList

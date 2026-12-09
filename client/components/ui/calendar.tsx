@@ -46,6 +46,7 @@ function CalendarDayButton({ className, modifiers, ...props }: DayButtonProps) {
       className={cn(
         "flex aspect-square size-auto w-full min-w-(--cell-size) cursor-pointer items-center justify-center rounded-[3px] text-[13px] font-normal leading-none transition-colors",
         "hover:bg-[var(--grey-soft)] focus-visible:relative focus-visible:z-10",
+        "disabled:cursor-not-allowed disabled:text-[var(--ink-soft)] disabled:opacity-75 disabled:hover:bg-transparent",
         "data-[selected-single=true]:bg-[var(--navy)] data-[selected-single=true]:font-semibold data-[selected-single=true]:text-white data-[selected-single=true]:hover:bg-[var(--navy-dark)]",
         "data-[range-start=true]:bg-[var(--navy)] data-[range-start=true]:font-semibold data-[range-start=true]:text-white data-[range-start=true]:hover:bg-[var(--navy-dark)]",
         "data-[range-end=true]:bg-[var(--navy)] data-[range-end=true]:font-semibold data-[range-end=true]:text-white data-[range-end=true]:hover:bg-[var(--navy-dark)]",
@@ -110,7 +111,7 @@ export function Calendar({
         range_end: cn("rounded-r-[3px] bg-[var(--accent-soft)]", defaultClassNames.range_end),
         today: cn("rounded-[3px] font-semibold ring-1 ring-[var(--accent)]", defaultClassNames.today),
         outside: cn("text-[var(--ink-soft)] opacity-45", defaultClassNames.outside),
-        disabled: cn("text-[var(--ink-soft)] opacity-35", defaultClassNames.disabled),
+        disabled: cn("cursor-not-allowed", defaultClassNames.disabled),
         hidden: cn("invisible", defaultClassNames.hidden),
         ...classNames,
       }}

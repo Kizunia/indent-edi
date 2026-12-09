@@ -28,11 +28,13 @@ export default function FilterBar({
   meta,
   creators,
   initial,
+  maxDate,
   error,
 }: {
   meta: Pick<Meta, "departments" | "indentTypes" | "statuses">;
   creators: { id: string; name: string }[];
   initial: FilterValues;
+  maxDate: string;
   error?: string;
 }) {
   const router = useRouter();
@@ -140,15 +142,14 @@ export default function FilterBar({
             ))}
           </select>
         </Field>
-        <Field id={`${base}-date`} label="Date">
-          <input id={`${base}-date`} className="input" type="date" value={values.date} onChange={(e) => change("date", e.target.value)} />
-        </Field>
         <DateRangePicker
           id={`${base}-range`}
-          label="Date range"
+          label="Indent Creation Date (Single or Range)"
+          date={values.date}
           dateFrom={values.dateFrom}
           dateTo={values.dateTo}
-          onChange={(dateFrom, dateTo) => changeMany({ dateFrom, dateTo })}
+          maxDate={maxDate}
+          onChange={changeMany}
         />
         <div className="flex items-end">
           <button type="button" className="btn btn-secondary" disabled={!dirty} onClick={() => { clearTimeout(timer.current); setValues(empty); push(empty); }}>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { format } from "date-fns";
+import { format, isAfter, isSameDay } from "date-fns";
 import { CalendarIcon, XIcon } from "lucide-react";
 import type { DateRange } from "react-day-picker";
 import { isValidCalendarDate } from "@/lib/shared/datetime";
@@ -17,44 +17,52 @@ function parseIsoDate(value: string): Date | undefined {
 const toIsoDate = (date: Date): string => format(date, "yyyy-MM-dd");
 const formatDisplay = (date: Date): string => format(date, "dd-MM-yyyy");
 
-// Single-box date range selector (SRS 10.3: Date Range filter) backed by
-// react-day-picker in range mode, mapping directly to dateFrom / dateTo URL params.
+export interface DateFilterPatch {
+  date: string;
+  dateFrom: string;
+  dateTo: string;
+}
+
+// Combined Date and Date Range filter (SRS 10.3): selecting 1 date sets `date`,
+// selecting 2 dates sets `dateFrom` and `dateTo`, applied when "Done" is clicked.
 export default function DateRangePicker({
   id,
   label,
+  date,
   dateFrom,
   dateTo,
+  maxDate,
   onChange,
 }: {
   id: string;
   label: string;
+  date: string;
   dateFrom: string;
   dateTo: string;
-  onChange: (dateFrom: string, dateTo: string) => void;
+  maxDate: string;
+  onChange: (patch: DateFilterPatch) => void;
 }) {
+  const maxDay = parseIsoDate(maxDate) ?? new Date();
+  const singleDate = parseIsoDate(date);
   const fromDate = parseIsoDate(dateFrom);
   const toDate = parseIsoDate(dateTo);
-  const committedRange: DateRange | undefined =
-    fromDate || toDate ? { from: fromDate, to: toDate } : undefined;
+  const committedRange: DateRange | undefined = singleDate
+    ? { from: singleDate, to: undefined }
+    : fromDate || toDate
+      ? { from: fromDate, to: toDate }
+      : undefined;
 
   const [open, setOpen] = useState(false);
   const [draftRange, setDraftRange] = useState<DateRange | undefined>(committedRange);
-  const [month, setMonth] = useState<Date>(() => fromDate ?? toDate ?? new Date());
+  const [rangeError, setRangeError] = useState<string | null>(null);
+  const [month, setMonth] = useState<Date>(() => singleDate ?? fromDate ?? toDate ?? maxDay);
   const boxRef = useRef<HTMLDivElement>(null);
-
-  const commitIncompleteAndClose = (current: DateRange | undefined) => {
-    if (current?.from && !current.to) {
-      const iso = toIsoDate(current.from);
-      if (iso !== dateFrom || dateTo !== "") onChange(iso, "");
-    }
-    setOpen(false);
-  };
 
   useEffect(() => {
     if (!open) return;
     const onDown = (e: MouseEvent) => {
       if (boxRef.current && !boxRef.current.contains(e.target as Node)) {
-        commitIncompleteAndClose(draftRange);
+        setOpen(false);
       }
     };
     const onKey = (e: KeyboardEvent) => {
@@ -69,55 +77,70 @@ export default function DateRangePicker({
       document.removeEventListener("mousedown", onDown);
       document.removeEventListener("keydown", onKey);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, draftRange, dateFrom, dateTo]);
+  }, [open]);
 
   function toggleOpen() {
     if (open) {
-      commitIncompleteAndClose(draftRange);
+      setOpen(false);
       return;
     }
     setDraftRange(committedRange);
-    setMonth(fromDate ?? toDate ?? new Date());
+    setRangeError(null);
+    setMonth(singleDate ?? fromDate ?? toDate ?? maxDay);
     setOpen(true);
   }
 
-  function handleSelect(range: DateRange | undefined) {
-    setDraftRange(range);
-    if (!range?.from) {
-      onChange("", "");
+  function applyRange() {
+    if (!draftRange?.from) {
+      setRangeError(null);
+      onChange({ date: "", dateFrom: "", dateTo: "" });
+      setOpen(false);
       return;
     }
-    if (range.from && range.to) {
-      onChange(toIsoDate(range.from), toIsoDate(range.to));
-      setOpen(false);
+    if (isAfter(draftRange.from, maxDay) || (draftRange.to && isAfter(draftRange.to, maxDay))) {
+      setRangeError("Indent creation date cannot be in the future.");
+      return;
     }
+    setRangeError(null);
+    if (!draftRange.to || isSameDay(draftRange.from, draftRange.to)) {
+      onChange({ date: toIsoDate(draftRange.from), dateFrom: "", dateTo: "" });
+      setOpen(false);
+      return;
+    }
+    onChange({ date: "", dateFrom: toIsoDate(draftRange.from), dateTo: toIsoDate(draftRange.to) });
+    setOpen(false);
   }
 
   function clearRange() {
     setDraftRange(undefined);
-    onChange("", "");
+    setRangeError(null);
+    onChange({ date: "", dateFrom: "", dateTo: "" });
     setOpen(false);
   }
 
   function pickToday() {
-    const now = new Date();
-    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-    setMonth(today);
-    setDraftRange({ from: today, to: undefined });
+    setMonth(maxDay);
+    setRangeError(null);
+    setDraftRange({ from: maxDay, to: undefined });
   }
 
   const displayRange = open ? draftRange : committedRange;
+  const isRange = Boolean(displayRange?.from && displayRange?.to && !isSameDay(displayRange.from, displayRange.to));
   const text = displayRange?.from
-    ? displayRange.to
+    ? isRange && displayRange.to
       ? `${formatDisplay(displayRange.from)} – ${formatDisplay(displayRange.to)}`
-      : `${formatDisplay(displayRange.from)} – dd-mm-yyyy`
+      : formatDisplay(displayRange.from)
     : displayRange?.to
       ? `dd-mm-yyyy – ${formatDisplay(displayRange.to)}`
-      : "dd-mm-yyyy – dd-mm-yyyy";
+      : "Select 1 day or From – To range";
 
-  const hasValue = Boolean(dateFrom || dateTo);
-  const currentYear = new Date().getFullYear();
+  const statusText = draftRange?.from
+    ? draftRange.to && !isSameDay(draftRange.from, draftRange.to)
+      ? `Creation date range: ${formatDisplay(draftRange.from)} to ${formatDisplay(draftRange.to)}`
+      : `Created on: ${formatDisplay(draftRange.from)} (pick 2nd date for range)`
+    : "Filter by indent creation date: pick 1 date for a single day, or 2 dates for a range.";
+
+  const hasValue = Boolean(date || dateFrom || dateTo);
 
   return (
     <div ref={boxRef} className="relative">
@@ -142,7 +165,7 @@ export default function DateRangePicker({
           {hasValue && (
             <button
               type="button"
-              aria-label="Clear date range"
+              aria-label="Clear date filter"
               className="absolute right-8 flex size-5 cursor-pointer items-center justify-center rounded text-[var(--ink-soft)] hover:bg-[var(--grey-soft)] hover:text-[var(--ink)]"
               onClick={clearRange}
             >
@@ -155,27 +178,44 @@ export default function DateRangePicker({
       {open && (
         <div
           role="dialog"
-          aria-label="Select date range"
-          className="absolute left-0 z-30 mt-1 rounded-[4px] border border-[var(--border-strong)] bg-[var(--panel)] shadow-lg lg:right-0 lg:left-auto"
+          aria-label="Select indent date or date range"
+          className="absolute left-0 z-30 mt-1 rounded-[4px] border border-[var(--border-strong)] bg-[var(--panel)] shadow-lg"
         >
+          <p className="border-b border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-[11.5px] text-[var(--ink-soft)]">
+            {statusText}
+          </p>
           <Calendar
             mode="range"
             resetOnSelect
             captionLayout="dropdown"
             weekStartsOn={1}
             startMonth={new Date(2020, 0)}
-            endMonth={new Date(currentYear + 5, 11)}
+            endMonth={new Date(maxDay.getFullYear() + 5, 11)}
+            disabled={{ after: maxDay }}
             month={month}
             onMonthChange={setMonth}
             selected={draftRange}
-            onSelect={handleSelect}
+            onSelect={(range) => {
+              setRangeError(null);
+              setDraftRange(range);
+            }}
           />
-          <div className="flex items-center justify-between border-t border-[var(--border)] px-3 py-2 text-[12.5px]">
-            <button type="button" className="cursor-pointer font-medium text-[var(--accent)] hover:underline" onClick={clearRange}>
-              Clear
-            </button>
-            <button type="button" className="cursor-pointer font-medium text-[var(--accent)] hover:underline" onClick={pickToday}>
-              Today
+          {rangeError && (
+            <p role="alert" className="px-3 pb-1 text-[11.5px] text-[var(--red)]">
+              {rangeError}
+            </p>
+          )}
+          <div className="flex items-center justify-between gap-2 border-t border-[var(--border)] px-3 py-2 text-[12.5px]">
+            <div className="flex items-center gap-3">
+              <button type="button" className="cursor-pointer font-medium text-[var(--accent)] hover:underline" onClick={clearRange}>
+                Clear
+              </button>
+              <button type="button" className="cursor-pointer font-medium text-[var(--accent)] hover:underline" onClick={pickToday}>
+                Today
+              </button>
+            </div>
+            <button type="button" className="btn btn-primary px-3 py-1 text-[12.5px]" onClick={applyRange}>
+              Done
             </button>
           </div>
         </div>
