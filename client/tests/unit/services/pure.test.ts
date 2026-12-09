@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { safeText, wallClock } from "@/lib/server/export/indents-xlsx";
 import { escapeLike } from "@/lib/services/items";
-import { diffStock, matchOption } from "@/components/indents/draft";
-import type { ItemOption } from "@/lib/services/types";
+import { diffStock, lineToEdit, matchOption, toDraftLine, validateLineEdit, validateLineFields } from "@/components/indents/draft";
+import type { IndentDetail, ItemOption } from "@/lib/services/types";
 import { displayInstant, displayQuantity, displayTime } from "@/lib/shared/format";
 
 describe("export helpers (DEC-018)", () => {
@@ -83,5 +83,45 @@ describe("Item Name / Item Code linking (DEC-027)", () => {
   it("matches only on the field being typed in", () => {
     expect(matchOption("ITM-000001", options, "name")).toBeUndefined();
     expect(matchOption("Mild Steel Rod", options, "code")).toBeUndefined();
+  });
+});
+
+describe("inline line edit validation", () => {
+  const sampleLine: IndentDetail["items"][number] = {
+    id: 101,
+    lineNumber: 1,
+    itemId: 10,
+    itemCode: "ITM-000010",
+    itemName: "Ball Bearing",
+    specification: null,
+    drawingNumber: null,
+    department: { id: 1, code: "PROD", name: "Production" },
+    purpose: "Motor",
+    currentStock: "5.0000",
+    stockCheckedAt: null,
+    requiredQuantity: "2.0000",
+    unit: { id: 1, code: "NOS", name: "Nos", symbol: "Nos" },
+    requiredDate: "2026-12-10",
+  };
+
+  it("validates inline line edits consistently", () => {
+    const edit = lineToEdit(toDraftLine(sampleLine));
+    expect(validateLineEdit(edit, "2026-12-08")).toBeNull();
+    expect(validateLineEdit({ ...edit, quantity: "0" }, "2026-12-08")).toMatch(/quantity/i);
+    expect(validateLineEdit({ ...edit, date: "2026-12-07" }, "2026-12-08")).toMatch(/before the indent date/i);
+    expect(validateLineEdit({ ...edit, departmentId: "" }, "2026-12-08")).toMatch(/department/i);
+    expect(validateLineEdit({ ...edit, unitId: "" }, "2026-12-08")).toMatch(/unit/i);
+
+    expect(
+      validateLineFields({ departmentId: "", purpose: "", quantity: "-2", unitId: "", date: "" }, "2026-12-08")
+    ).toEqual({
+      department: "Select a department.",
+      quantity: "Enter a quantity greater than 0 (up to 4 decimal places).",
+      unit: "Select a unit.",
+      requiredDate: "Required date is required.",
+    });
+    expect(validateLineFields({ ...edit, date: "2026-02-31" }, "2026-12-08")).toEqual({
+      requiredDate: "Enter a valid required date.",
+    });
   });
 });

@@ -27,5 +27,5 @@ export default async function AppNav() {
 
 /** Shown while the user is being read. */
 export function NavFallback() {
-  return <aside className="no-print bg-[var(--navy)] md:min-h-screen md:w-56" aria-hidden="true" />;
+  return <aside className="no-print bg-[var(--navy)] md:sticky md:top-0 md:h-screen md:w-56 md:self-start" aria-hidden="true" />;
 }

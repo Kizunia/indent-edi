@@ -165,8 +165,7 @@ export default function ItemCombobox({
                 pick(o);
               }}
             >
-              <span className="mono font-semibold">{o.itemCode}</span> · {o.itemName}
-              {o.specification && <span className="text-[var(--ink-soft)]"> — {o.specification}</span>}
+              {field === "name" ? o.itemName : <span className="mono font-semibold">{o.itemCode}</span>}
             </li>
           ))}
           {hasMore && <li className="px-3 py-2 text-[12px] text-[var(--ink-soft)]">More items match. Refine your search.</li>}

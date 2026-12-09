@@ -31,11 +31,11 @@ export default function Pagination({
       <ul className="flex flex-wrap items-center gap-1">
         <li>
           {page > 1 ? (
-            <Link className="btn btn-ghost" href={hrefFor(page - 1)} aria-label="Previous page">
+            <Link className="btn btn-secondary" href={hrefFor(page - 1)} aria-label="Previous page">
               Prev
             </Link>
           ) : (
-            <span className="btn btn-ghost opacity-45" aria-disabled="true">
+            <span className="btn btn-secondary cursor-not-allowed opacity-45" aria-disabled="true">
               Prev
             </span>
           )}
@@ -64,11 +64,11 @@ export default function Pagination({
         )}
         <li>
           {page < totalPages ? (
-            <Link className="btn btn-ghost" href={hrefFor(page + 1)} aria-label="Next page">
+            <Link className="btn btn-secondary" href={hrefFor(page + 1)} aria-label="Next page">
               Next
             </Link>
           ) : (
-            <span className="btn btn-ghost opacity-45" aria-disabled="true">
+            <span className="btn btn-secondary cursor-not-allowed opacity-45" aria-disabled="true">
               Next
             </span>
           )}

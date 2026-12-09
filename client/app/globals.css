@@ -113,6 +113,29 @@ textarea:focus-visible {
   background: var(--grey-soft);
 }
 
+.btn-edit {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-color: var(--accent);
+}
+.btn-edit:hover:not(:disabled) {
+  background: #d8e3f5;
+}
+
+.btn-expand {
+  padding: 4px 10px;
+  font-size: 12px;
+  background: var(--panel);
+  color: var(--ink);
+  border-color: var(--border-strong);
+}
+.btn-expand:hover:not(:disabled),
+.btn-expand[aria-expanded="true"] {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
 .btn-danger {
   background: var(--panel);
   color: var(--red);
@@ -192,19 +215,43 @@ textarea:focus-visible {
   letter-spacing: 0.03em;
   padding: 9px 12px;
   border-bottom: 1px solid var(--border-strong);
+  border-right: 1px solid var(--border);
   background: var(--surface);
   white-space: nowrap;
 }
 .data-table td {
   padding: 10px 12px;
   border-bottom: 1px solid var(--border);
+  border-right: 1px solid var(--border);
   vertical-align: middle;
+}
+.data-table th:last-child,
+.data-table td:last-child {
+  border-right: none;
 }
 .data-table tbody tr {
   transition: background-color 100ms ease;
 }
 .data-table tbody tr:hover {
   background: var(--accent-soft);
+}
+.data-table tbody tr.expanded-row:hover {
+  background: transparent;
+}
+.data-table td.expanded-cell {
+  padding: 12px 16px;
+  background: var(--surface);
+  border-left: 3px solid var(--accent);
+  border-bottom: 2px solid var(--border-strong);
+}
+.expanded-box {
+  background: var(--panel);
+  border: 1px solid var(--border-strong);
+  border-radius: 4px;
+  overflow: hidden;
+}
+.expanded-box .data-table tbody tr:last-child td {
+  border-bottom: none;
 }
 .data-table caption {
   text-align: left;
@@ -255,12 +302,13 @@ dialog.modal::backdrop {
 }
 
 .callout {
-  border-left: 3px solid var(--amber);
+  border: 1px solid #ead39c;
+  border-left: 4px solid var(--amber);
   background: var(--amber-soft);
   color: #6b4a08;
-  padding: 8px 12px;
-  font-size: 12.5px;
-  border-radius: 2px;
+  padding: 10px 14px;
+  font-size: 13px;
+  border-radius: 4px;
 }
 
 /* Print (FR-20, DEC-026): hide controls, show the print header block, repeat

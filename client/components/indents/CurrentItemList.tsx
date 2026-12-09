@@ -3,12 +3,9 @@
 import { useState } from "react";
 import { ApiError } from "@/lib/client/api";
 import type { Meta } from "@/lib/services/types";
-import { isValidCalendarDate } from "@/lib/shared/datetime";
-import { NOT_AVAILABLE, displayQuantity, isPositiveQuantity } from "@/lib/shared/format";
+import { NOT_AVAILABLE, displayQuantity } from "@/lib/shared/format";
 import ErrorDialog from "@/components/ui/ErrorDialog";
-import type { DraftLine } from "./draft";
-
-type Edit = { departmentId: string; purpose: string; quantity: string; unitId: string; date: string };
+import { lineToEdit, validateLineFields, type DraftLine, type LineEdit, type LineFieldErrors } from "./draft";
 
 // The "Current Item List" of an indent being created (SRS 8.3). Removing a line
 // before saving needs no confirmation (DEC-012); lines can be edited in place.
@@ -29,30 +26,28 @@ export default function CurrentItemList({
   canRemove?: boolean;
 }) {
   const [editing, setEditing] = useState<string | null>(null);
-  const [edit, setEdit] = useState<Edit | null>(null);
+  const [edit, setEdit] = useState<LineEdit | null>(null);
+  const [rowErrors, setRowErrors] = useState<LineFieldErrors>({});
   const [error, setError] = useState<ApiError | null>(null);
-  // Invalid input is shown in the error dialog (FR-22, 12.3).
-  const invalid = (message: string) => setError(new ApiError("VALIDATION_FAILED", message, 400));
 
   const unitName = (id: number) => meta.units.find((u) => u.id === id)?.name ?? "";
   const deptName = (id: number) => meta.departments.find((d) => d.id === id)?.name ?? "";
 
   function start(l: DraftLine) {
     setEditing(l.key);
+    setRowErrors({});
     setError(null);
-    setEdit({
-      departmentId: String(l.departmentId),
-      purpose: l.purpose,
-      quantity: l.requiredQuantity,
-      unitId: String(l.requiredUnitId),
-      date: l.requiredDate,
-    });
+    setEdit(lineToEdit(l));
   }
 
   function save(l: DraftLine) {
     if (!edit) return;
-    if (!isPositiveQuantity(edit.quantity.trim())) return invalid("Enter a quantity greater than 0 (up to 4 decimal places).");
-    if (!isValidCalendarDate(edit.date) || edit.date < minDate) return invalid("Required date cannot be before the indent date.");
+    const errs = validateLineFields(edit, minDate);
+    if (Object.keys(errs).length > 0) {
+      setRowErrors(errs);
+      setError(new ApiError("VALIDATION_FAILED", "Please correct the highlighted fields.", 400, errs));
+      return;
+    }
     onChange(l.key, {
       departmentId: Number(edit.departmentId),
       purpose: edit.purpose,
@@ -60,6 +55,7 @@ export default function CurrentItemList({
       requiredUnitId: Number(edit.unitId),
       requiredDate: edit.date,
     });
+    setRowErrors({});
     setEditing(null);
     setEdit(null);
   }
@@ -94,8 +90,20 @@ export default function CurrentItemList({
             </tr>
           </thead>
           <tbody>
-            {lines.map((l, i) =>
-              editing === l.key && edit ? (
+            {lines.map((l, i) => {
+              const rowEdit = editing === l.key ? edit : null;
+              const errs: LineFieldErrors = editing === l.key ? rowErrors : {};
+              const patchRow = (patch: Partial<LineEdit>) => {
+                setEdit((prev) => (prev ? { ...prev, ...patch } : prev));
+                setRowErrors((prev) => ({
+                  ...prev,
+                  ...(patch.departmentId !== undefined ? { department: undefined } : {}),
+                  ...(patch.quantity !== undefined ? { quantity: undefined } : {}),
+                  ...(patch.unitId !== undefined ? { unit: undefined } : {}),
+                  ...(patch.date !== undefined ? { requiredDate: undefined } : {}),
+                }));
+              };
+              return rowEdit ? (
                 <tr key={l.key}>
                   <td>{i + 1}</td>
                   <td className="mono">{l.itemCode ?? "On save"}</td>
@@ -103,29 +111,33 @@ export default function CurrentItemList({
                   <td>{l.specification ?? "—"}</td>
                   <td>{l.drawingNumber ?? "—"}</td>
                   <td>
-                    <select aria-label={`Department for ${l.itemName}`} className="input" value={edit.departmentId} onChange={(e) => setEdit({ ...edit, departmentId: e.target.value })}>
+                    <select aria-label={`Department for ${l.itemName}`} aria-invalid={Boolean(errs.department)} className="input" value={rowEdit.departmentId} onChange={(e) => patchRow({ departmentId: e.target.value })}>
                       {meta.departments.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
                     </select>
+                    {errs.department && <p className="mt-1 text-[11.5px] text-[var(--red)]">{errs.department}</p>}
                   </td>
                   <td>
-                    <input aria-label={`Purpose for ${l.itemName}`} className="input" value={edit.purpose} onChange={(e) => setEdit({ ...edit, purpose: e.target.value })} />
+                    <input aria-label={`Purpose for ${l.itemName}`} className="input" value={rowEdit.purpose} onChange={(e) => patchRow({ purpose: e.target.value })} />
                   </td>
                   <td className="text-right">{displayQuantity(l.stock)}</td>
                   <td>
-                    <input aria-label={`Quantity for ${l.itemName}`} className="input text-right" inputMode="decimal" value={edit.quantity} onChange={(e) => setEdit({ ...edit, quantity: e.target.value })} />
+                    <input aria-label={`Quantity for ${l.itemName}`} aria-invalid={Boolean(errs.quantity)} className="input text-right" inputMode="decimal" value={rowEdit.quantity} onChange={(e) => patchRow({ quantity: e.target.value })} />
+                    {errs.quantity && <p className="mt-1 text-[11.5px] text-[var(--red)]">{errs.quantity}</p>}
                   </td>
                   <td>
-                    <select aria-label={`Unit for ${l.itemName}`} className="input" value={edit.unitId} onChange={(e) => setEdit({ ...edit, unitId: e.target.value })}>
+                    <select aria-label={`Unit for ${l.itemName}`} aria-invalid={Boolean(errs.unit)} className="input" value={rowEdit.unitId} onChange={(e) => patchRow({ unitId: e.target.value })}>
                       {meta.units.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
                     </select>
+                    {errs.unit && <p className="mt-1 text-[11.5px] text-[var(--red)]">{errs.unit}</p>}
                   </td>
                   <td>
-                    <input aria-label={`Required date for ${l.itemName}`} className="input" type="date" min={minDate} value={edit.date} onChange={(e) => setEdit({ ...edit, date: e.target.value })} />
+                    <input aria-label={`Required date for ${l.itemName}`} aria-invalid={Boolean(errs.requiredDate)} className="input" type="date" min={minDate} value={rowEdit.date} onChange={(e) => patchRow({ date: e.target.value })} />
+                    {errs.requiredDate && <p className="mt-1 text-[11.5px] text-[var(--red)]">{errs.requiredDate}</p>}
                   </td>
                   <td className="no-print">
                     <div className="flex gap-1">
                       <button type="button" className="btn btn-primary px-2 py-1" onClick={() => save(l)}>Done</button>
-                      <button type="button" className="btn btn-ghost px-2 py-1" onClick={() => { setEditing(null); setEdit(null); setError(null); }}>Cancel</button>
+                      <button type="button" className="btn btn-secondary px-2 py-1" onClick={() => { setEditing(null); setEdit(null); setRowErrors({}); setError(null); }}>Cancel</button>
                     </div>
                   </td>
                 </tr>
@@ -144,7 +156,7 @@ export default function CurrentItemList({
                   <td>{l.requiredDate}</td>
                   <td className="no-print">
                     <div className="flex gap-1">
-                      <button type="button" className="btn btn-ghost px-2 py-1" onClick={() => start(l)}>
+                      <button type="button" className="btn btn-edit px-2 py-1" onClick={() => start(l)}>
                         Edit<span className="sr-only"> {l.itemName}</span>
                       </button>
                       {canRemove && (
@@ -155,8 +167,8 @@ export default function CurrentItemList({
                     </div>
                   </td>
                 </tr>
-              )
-            )}
+              );
+            })}
           </tbody>
         </table>
       </div>

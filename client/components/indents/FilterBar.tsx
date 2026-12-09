@@ -4,6 +4,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState, useTransition } from "react";
 import type { Meta } from "@/lib/services/types";
 import Field from "@/components/ui/Field";
+import DateRangePicker from "./DateRangePicker";
 
 export interface FilterValues {
   search: string;
@@ -27,11 +28,13 @@ export default function FilterBar({
   meta,
   creators,
   initial,
+  maxDate,
   error,
 }: {
   meta: Pick<Meta, "departments" | "indentTypes" | "statuses">;
   creators: { id: string; name: string }[];
   initial: FilterValues;
+  maxDate: string;
   error?: string;
 }) {
   const router = useRouter();
@@ -70,6 +73,13 @@ export default function FilterBar({
     clearTimeout(timer.current);
     if (debounce) timer.current = setTimeout(() => push(next), 300);
     else push(next);
+  }
+
+  function changeMany(patch: Partial<FilterValues>) {
+    const next = { ...values, ...patch };
+    setValues(next);
+    clearTimeout(timer.current);
+    push(next);
   }
 
   const empty: FilterValues = { search: "", indentTypeId: "", departmentId: "", statusId: "", createdBy: "", date: "", dateFrom: "", dateTo: "" };
@@ -132,15 +142,15 @@ export default function FilterBar({
             ))}
           </select>
         </Field>
-        <Field id={`${base}-date`} label="Date">
-          <input id={`${base}-date`} className="input" type="date" value={values.date} onChange={(e) => change("date", e.target.value)} />
-        </Field>
-        <Field id={`${base}-from`} label="Date range: from">
-          <input id={`${base}-from`} className="input" type="date" value={values.dateFrom} onChange={(e) => change("dateFrom", e.target.value)} />
-        </Field>
-        <Field id={`${base}-to`} label="Date range: to">
-          <input id={`${base}-to`} className="input" type="date" value={values.dateTo} onChange={(e) => change("dateTo", e.target.value)} />
-        </Field>
+        <DateRangePicker
+          id={`${base}-range`}
+          label="Indent Creation Date (Single or Range)"
+          date={values.date}
+          dateFrom={values.dateFrom}
+          dateTo={values.dateTo}
+          maxDate={maxDate}
+          onChange={changeMany}
+        />
         <div className="flex items-end">
           <button type="button" className="btn btn-secondary" disabled={!dirty} onClick={() => { clearTimeout(timer.current); setValues(empty); push(empty); }}>
             Clear filters

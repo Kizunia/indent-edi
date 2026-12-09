@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { can } from "@/lib/server/auth/authorize";
+import { getConfig } from "@/lib/server/config";
 import { guarded, pageUser } from "@/lib/server/page-guard";
+import { businessDate } from "@/lib/shared/datetime";
 import { listQuerySchema } from "@/lib/shared/schemas/indent";
 import { listCreators, listIndents } from "@/lib/services/indents";
 import { getMeta } from "@/lib/services/masters";
@@ -25,18 +27,32 @@ export default async function IndentsPage({ searchParams }: { searchParams: Sear
     if (value !== undefined) flat[k] = value;
   }
 
-  // Invalid filters (e.g. "to" before "from") fall back to the unfiltered list with a message.
+  const today = businessDate(new Date(), getConfig().appTimezone);
+
+  // Invalid filters (e.g. "to" before "from" or a future creation date) fall back to the unfiltered list with a message.
   const parsed = listQuerySchema.safeParse(flat);
-  const filterError = parsed.success ? undefined : parsed.error.issues[0]?.message ?? "Some filters are not valid.";
-  const query = parsed.success ? parsed.data : { page: 1 };
+  const futureDate =
+    parsed.success &&
+    Boolean(
+      (parsed.data.date && parsed.data.date > today) ||
+        (parsed.data.dateFrom && parsed.data.dateFrom > today) ||
+        (parsed.data.dateTo && parsed.data.dateTo > today)
+    );
+  const validFilters = parsed.success && !futureDate;
+  const filterError = !parsed.success
+    ? parsed.error.issues[0]?.message ?? "Some filters are not valid."
+    : futureDate
+      ? "Indent creation date cannot be in the future."
+      : undefined;
+  const query = validFilters ? parsed.data : { page: 1 };
 
   const [result, meta, creators] = await guarded(() =>
     Promise.all([listIndents(user, query), getMeta(), listCreators(user)])
   );
 
-  const initial = Object.fromEntries(FILTER_KEYS.map((k) => [k, parsed.success ? String(query[k] ?? "") : ""])) as unknown as FilterValues;
+  const initial = Object.fromEntries(FILTER_KEYS.map((k) => [k, validFilters ? String(query[k] ?? "") : ""])) as unknown as FilterValues;
   const exportFilters = Object.fromEntries(
-    FILTER_KEYS.flatMap((k) => (parsed.success && query[k] !== undefined ? [[k, query[k] as string | number]] : []))
+    FILTER_KEYS.flatMap((k) => (validFilters && query[k] !== undefined ? [[k, query[k] as string | number]] : []))
   );
 
   const hrefFor = (page: number) => {
@@ -58,7 +74,7 @@ export default async function IndentsPage({ searchParams }: { searchParams: Sear
         )}
       </div>
 
-      <FilterBar meta={meta} creators={creators} initial={initial} error={filterError} />
+      <FilterBar meta={meta} creators={creators} initial={initial} maxDate={today} error={filterError} />
 
       <IndentListTable
         items={result.items}
