@@ -50,7 +50,9 @@ export async function searchItems(
   const term = escapeLike(q.trim());
   const limit = ITEM_SEARCH_LIMIT + 1; // one extra row tells us whether there are more
   const active = { isActive: true } satisfies Prisma.ItemWhereInput;
-  const order = [{ itemName: "asc" }, { id: "asc" }] satisfies Prisma.ItemOrderByWithRelationInput[];
+  const order = (
+    field === "code" ? [{ itemCode: "asc" }, { id: "asc" }] : [{ itemName: "asc" }, { id: "asc" }]
+  ) satisfies Prisma.ItemOrderByWithRelationInput[];
 
   if (term === "") {
     const rows = await prisma.item.findMany({ where: active, include, orderBy: order, take: limit });

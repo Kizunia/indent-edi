@@ -1,5 +1,7 @@
 import type { CreateLineInput } from "@/lib/shared/schemas/indent";
-import type { ItemOption, StockEntry } from "@/lib/services/types";
+import type { ItemOption, Line, StockEntry } from "@/lib/services/types";
+import { isValidCalendarDate } from "@/lib/shared/datetime";
+import { isPositiveQuantity } from "@/lib/shared/format";
 
 // A line while the user is still building the indent (client state only, BR-10).
 export interface DraftLine {
@@ -58,6 +60,61 @@ export function diffStock(
     const now = byId.get(l.itemId) ?? null;
     return same(l.stock, now) ? [] : [{ itemName: l.itemName, was: l.stock, now }];
   });
+}
+
+export interface LineEdit {
+  departmentId: string;
+  purpose: string;
+  quantity: string;
+  unitId: string;
+  date: string;
+}
+
+export function lineToEdit(l: DraftLine): LineEdit {
+  return {
+    departmentId: String(l.departmentId),
+    purpose: l.purpose,
+    quantity: l.requiredQuantity,
+    unitId: String(l.requiredUnitId),
+    date: l.requiredDate,
+  };
+}
+
+export type LineField = "department" | "quantity" | "unit" | "requiredDate";
+export type LineFieldErrors = Partial<Record<LineField, string>>;
+
+export function validateLineFields(edit: LineEdit, minDate: string): LineFieldErrors {
+  const errors: LineFieldErrors = {};
+  if (!edit.departmentId) errors.department = "Select a department.";
+  if (!isPositiveQuantity(edit.quantity.trim())) {
+    errors.quantity = "Enter a quantity greater than 0 (up to 4 decimal places).";
+  }
+  if (!edit.unitId) errors.unit = "Select a unit.";
+  if (!edit.date) errors.requiredDate = "Required date is required.";
+  else if (!isValidCalendarDate(edit.date)) errors.requiredDate = "Enter a valid required date.";
+  else if (edit.date < minDate) errors.requiredDate = "Required date cannot be before the indent date.";
+  return errors;
+}
+
+export function validateLineEdit(edit: LineEdit, minDate: string): string | null {
+  return Object.values(validateLineFields(edit, minDate))[0] ?? null;
+}
+
+export function toDraftLine(l: Line): DraftLine {
+  return {
+    key: String(l.id),
+    itemId: l.itemId,
+    itemCode: l.itemCode,
+    itemName: l.itemName,
+    specification: l.specification,
+    drawingNumber: l.drawingNumber,
+    departmentId: l.department.id,
+    purpose: l.purpose ?? "",
+    requiredQuantity: l.requiredQuantity,
+    requiredUnitId: l.unit.id,
+    requiredDate: l.requiredDate,
+    stock: l.currentStock,
+  };
 }
 
 /**

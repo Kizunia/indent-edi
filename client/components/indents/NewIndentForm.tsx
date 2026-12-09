@@ -207,7 +207,7 @@ export default function NewIndentForm({
             Save &amp; Submit
           </button>
         )}
-        <button type="button" className="btn btn-ghost" onClick={() => (lines.length > 0 ? setDiscard(true) : router.push("/indents"))}>
+        <button type="button" className="btn btn-danger" onClick={() => (lines.length > 0 ? setDiscard(true) : router.push("/indents"))}>
           Cancel
         </button>
         {lines.length === 0 && <p className="text-[12.5px] text-[var(--ink-soft)]">Add at least one item to save.</p>}

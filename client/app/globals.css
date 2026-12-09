@@ -113,6 +113,15 @@ textarea:focus-visible {
   background: var(--grey-soft);
 }
 
+.btn-edit {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-color: var(--accent);
+}
+.btn-edit:hover:not(:disabled) {
+  background: #d8e3f5;
+}
+
 .btn-danger {
   background: var(--panel);
   color: var(--red);
@@ -192,13 +201,19 @@ textarea:focus-visible {
   letter-spacing: 0.03em;
   padding: 9px 12px;
   border-bottom: 1px solid var(--border-strong);
+  border-right: 1px solid var(--border);
   background: var(--surface);
   white-space: nowrap;
 }
 .data-table td {
   padding: 10px 12px;
   border-bottom: 1px solid var(--border);
+  border-right: 1px solid var(--border);
   vertical-align: middle;
+}
+.data-table th:last-child,
+.data-table td:last-child {
+  border-right: none;
 }
 .data-table tbody tr {
   transition: background-color 100ms ease;

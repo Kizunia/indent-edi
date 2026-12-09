@@ -31,7 +31,7 @@ npm ci                               # install exactly what package-lock.json sa
 cp .env.example .env                 # Windows PowerShell: Copy-Item .env.example .env
 npm run db:setup                     # starts MySQL in Docker, creates tables, loads sample data
 npm run dev                          # http://localhost:3000
-```
+
 
 Open <http://localhost:3000>. It redirects to the indent list.
 

@@ -205,7 +205,7 @@ export default function IndentListTable({
                     <td className="text-right">{ind.itemCount}</td>
                     <td className="no-print">
                       <div className="flex justify-end gap-1">
-                        <Link href={`/indents/${encodeURIComponent(n)}`} className="btn btn-ghost px-2 py-1">
+                        <Link href={`/indents/${encodeURIComponent(n)}`} className="btn btn-edit px-2 py-1">
                           Open<span className="sr-only"> {n}</span>
                         </Link>
                         {ind.permissions.canDelete && (

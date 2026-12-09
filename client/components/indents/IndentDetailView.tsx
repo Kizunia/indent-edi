@@ -9,7 +9,7 @@ import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import ErrorDialog from "@/components/ui/ErrorDialog";
 import Field from "@/components/ui/Field";
 import CurrentItemList from "./CurrentItemList";
-import { diffStock, toCreateLine, type DraftLine, type StockChange } from "./draft";
+import { diffStock, toCreateLine, toDraftLine, type DraftLine, type StockChange } from "./draft";
 import ItemEntryForm from "./ItemEntryForm";
 import ItemGrid from "./ItemGrid";
 
@@ -20,21 +20,6 @@ type Confirm =
   | { kind: "line"; line: Line; patch: Record<string, string | number> }
   | { kind: "remove"; line: Line }
   | { kind: "add"; line: DraftLine; resolve: (ok: boolean) => void };
-
-const toDraftLine = (l: Line): DraftLine => ({
-  key: String(l.id),
-  itemId: l.itemId,
-  itemCode: l.itemCode,
-  itemName: l.itemName,
-  specification: l.specification,
-  drawingNumber: l.drawingNumber,
-  departmentId: l.department.id,
-  purpose: l.purpose ?? "",
-  requiredQuantity: l.requiredQuantity,
-  requiredUnitId: l.unit.id,
-  requiredDate: l.requiredDate,
-  stock: l.currentStock,
-});
 
 const CONFIRM_TEXT: Record<Confirm["kind"], { title: string; text: string; label: string; danger?: boolean }> = {
   submit: { title: "Submit indent", text: "Are you sure you want to submit this Indent?", label: "Submit" },

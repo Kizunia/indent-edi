@@ -26,7 +26,7 @@ export default function SideNav({
     href === "/indents/new" ? pathname.startsWith("/indents/new") : pathname === "/indents" || (pathname.startsWith("/indents/") && !pathname.startsWith("/indents/new"));
 
   return (
-    <aside className="no-print flex shrink-0 flex-col bg-[var(--navy)] text-white md:min-h-screen md:w-56">
+    <aside className="no-print flex shrink-0 flex-col bg-[var(--navy)] text-white md:sticky md:top-0 md:h-screen md:w-56 md:self-start md:overflow-y-auto">
       <div className="border-b border-white/10 px-4 py-4">
         <div className="text-[13px] font-bold tracking-wide">Organize Indent</div>
         <div className="mt-0.5 text-[11px] text-white/60">Material request console</div>
